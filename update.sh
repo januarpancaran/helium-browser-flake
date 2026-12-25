@@ -8,7 +8,7 @@ pkg_file="package.nix"
 
 current_version="${UPDATE_NIX_OLD_VERSION:-$(sed -nE 's/^[[:space:]]*version = "([^"]+)";/\1/p' "$pkg_file" | head -n1)}"
 
-latest_version=$(curl -fsSL "https://api.github.com/repos/imputnet/helium-linux/releases/latest" | jq -r .tag_name)
+latest_version=$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/imputnet/helium-linux/releases/latest" | jq -r .tag_name)
 
 if [ "$latest_version" = "$current_version" ]; then
   exit 0
