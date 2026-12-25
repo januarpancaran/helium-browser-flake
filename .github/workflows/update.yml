@@ -16,7 +16,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          ./update.sh
+          bash ./update.sh
           if ! git diff --quiet package.nix; then
             nix flake update
           fi
