@@ -1,0 +1,37 @@
+name: Update
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: update
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - name: Update Helium and flake.lock
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          ./update.sh
+          if ! git diff --quiet package.nix; then
+            nix flake update
+          fi
+      - run: nix build -L
+      - name: Set commit message
+        id: msg
+        run: |
+          if git diff --quiet package.nix; then
+            echo "text=chore(deps): update flake inputs" >> "$GITHUB_OUTPUT"
+          else
+            v=$(sed -nE 's/^ *version = "([^"]+)";/\1/p' package.nix)
+            echo "text=chore(deps): update helium to $v" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Push back changes
+        uses: stefanzweifel/git-auto-commit-action@v7
+        with:
+          commit_message: ${{ steps.msg.outputs.text }}
+          file_pattern: "package.nix flake.lock"
